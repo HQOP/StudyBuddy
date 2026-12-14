@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% macro material_row(item) -%}
+  <a class="material-row" href="{{ url_for('material', material_id=item.id) }}">
+    <span class="feature-icon lilac">{{ icon('file', 21) }}</span>
+    <span class="row-detail"><strong>{{ item.title }}</strong><small>{{ t(item.kind) }}{% if item.created_at %} · <time datetime="{{ item.created_at|replace(' ', 'T') }}Z" data-local-date>{{ item.created_at|short_date }}</time>{% endif %}</small></span>
+    {{ icon('chevron', 20) }}
+  </a>
+{%- endmacro %}
+{% block title %}{{ t('Мои материалы') }} · StudyBuddy{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div><h1>{{ t('Мои материалы') }}</h1><p>{{ t('Конспекты, карточки и результаты тестов для этого браузера.') }}</p></div>
+    <a class="button button-primary" href="{{ url_for('home', _anchor='upload') }}">{{ icon('plus', 18) }} {{ t('Добавить материал') }}</a>
+  </div>
+  {% if materials %}
+    <div class="panel material-list">{% for item in materials %}{{ material_row(item) }}{% endfor %}</div>
+  {% else %}
+    <div class="panel empty-state"><span class="feature-icon lilac">{{ icon('library', 23) }}</span><h2>{{ t('Ваших материалов пока нет') }}</h2><p>{{ t('Добавьте конспект или попробуйте демо ниже.') }}</p></div>
+  {% endif %}
+  <section class="materials-section" aria-labelledby="sample-title">
+    <div class="section-heading"><h2 id="sample-title">{{ t('Пример для знакомства') }}</h2></div>
+    <div class="panel material-list">{{ material_row({'id':'demo','title':demo_title,'kind':'Демо-материал'}) }}</div>
+  </section>
+{% endblock %}

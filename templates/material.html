@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}{{ item.title }} · StudyBuddy{% endblock %}
+{% block breadcrumb %}<div class="breadcrumbs"><a href="{{ url_for('library') }}">{{ t('Мои материалы') }}</a>{{ icon('chevron', 15) }}<span>{{ item.title }}</span></div>{% endblock %}
+{% macro source_link(index) -%}
+  <a class="source-link" href="{{ url_for('material', material_id=item.id, tab='source', _anchor='source-' ~ index) }}">{{ icon('file', 15) }} {{ source_label(item.sources[index - 1].label) }}</a>
+{%- endmacro %}
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">{%- endmacro %}
+{% block content %}
+  <header class="workspace-heading">
+    <div class="workspace-icon">{{ icon('file', 27) }}</div>
+    <div><h1>{{ item.title }}</h1><p>{{ t('Демо-материал' if item.id == 'demo' else item.kind) }} · {{ t('{count} слов', count=item.words) }}</p></div>
+    {% if item.id != 'demo' %}
+    <form action="{{ url_for('delete_material', material_id=item.id) }}" method="post" data-delete-form data-confirm="{{ t('Удалить материал вместе с результатами теста?') }}">
+      {{ csrf() }}<button class="button button-quiet" type="submit" aria-label="{{ t('Удалить материал') }}" title="{{ t('Удалить материал') }}">{{ icon('trash', 19) }}</button>
+    </form>
+    {% endif %}
+  </header>
+
+  <nav class="workspace-tabs" aria-label="{{ t('Разделы материала') }}">
+  {% for key, label in tabs.items() %}
+    <a href="{{ url_for('material', material_id=item.id, tab=key) }}"{% if key == tab %} aria-current="page"{% endif %}>{{ icon({'summary':'file','cards':'cards','quiz':'quiz','chat':'chat','source':'library'}[key], 18) }}{{ t(label) }}</a>
+  {% endfor %}
+  </nav>
+
+  {% if tab == 'summary' %}
+    <section class="panel workspace-panel" aria-labelledby="summary-title">
+      <div class="panel-heading"><h2 id="summary-title">{{ t('Краткий конспект') }}</h2><p>{{ t('Главные мысли с указанием источника.') }}</p></div>
+      <ul class="summary-list">
+        {% for point in item.pack.summary %}<li><p>{{ point.text }}</p>{{ source_link(point.source) }}</li>{% endfor %}
+      </ul>
+    </section>
+  {% elif tab == 'cards' %}
+    <section class="panel workspace-panel" aria-labelledby="cards-title">
+      <div class="panel-heading"><h2 id="cards-title">{{ t('Карточки для повторения') }}</h2><p>{{ t('Попробуйте ответить, затем откройте карточку.') }}</p></div>
+      {% if item.pack.cards %}
+      <div class="flashcard-deck" data-deck>
+        {% for card in item.pack.cards %}
+        <article class="flashcard" data-card>
+          <p class="card-count">{{ t('{current} из {total}', current=loop.index, total=loop.length) }}</p>
+          <p class="flashcard-prompt">{{ card.prompt }}</p>
+          <details><summary class="button button-primary">{{ t('Показать ответ') }}</summary><div class="flashcard-answer"><strong>{{ card.answer }}</strong><p>{{ card.explanation }}</p>{{ source_link(card.source) }}</div></details>
+        </article>
+        {% endfor %}
+        <div class="deck-controls" data-deck-controls hidden>
+          <button class="button button-secondary" type="button" data-card-step="-1">{{ icon('previous', 17) }} {{ t('Назад') }}</button>
+          <span data-deck-status data-format="{{ t('Карточка {current} из {total}', current='{current}', total='{total}') }}" aria-live="polite"></span>
+          <button class="button button-secondary" type="button" data-card-step="1">{{ t('Дальше') }} {{ icon('chevron', 17) }}</button>
+        </div>
+      </div>
+      {% else %}<p class="empty-copy">{{ t('Для карточек нужно больше связного текста.') }}</p>{% endif %}
+    </section>
+  {% elif tab == 'quiz' %}
+    <section class="panel workspace-panel" aria-labelledby="quiz-title">
+      <div class="panel-heading"><h2 id="quiz-title">{{ t('Тест по материалу') }}</h2><p>{{ t('Выберите один ответ на каждый вопрос.') }}</p></div>
+      {% if not item.pack.quiz %}
+        <p class="empty-copy">{{ t('Для теста нужно несколько разных фрагментов. Добавьте более подробный конспект.') }}</p>
+      {% elif item.answers is not none %}
+        <div class="quiz-result"><div><strong>{{ t('{current} из {total}', current=score, total=item.pack.quiz|length) }}</strong><p>{{ t('Правильных ответов') }}</p></div>
+        <form method="post" action="{{ url_for('reset_quiz', material_id=item.id) }}">{{ csrf() }}<button class="button button-secondary" type="submit">{{ t('Пройти ещё раз') }}</button></form></div>
+        {% if review %}<div class="review-links"><span>{{ t('Стоит повторить') }}</span>{% for index in review %}{{ source_link(index) }}{% endfor %}</div>{% endif %}
+        <ol class="quiz-review">
+          {% for question in item.pack.quiz %}
+          {% set chosen = item.answers[loop.index0] %}
+          <li><h3>{{ question.prompt }}</h3><p class="{{ 'right-answer' if chosen == question.correct else 'wrong-answer' }}">{{ t('Ваш ответ') }} — {{ question.choices[chosen] }}</p><p>{{ t('Правильный ответ') }} — <strong>{{ question.answer }}</strong></p><p class="muted">{{ question.explanation }}</p>{{ source_link(question.source) }}</li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <form class="quiz-form" method="post" action="{{ url_for('check_quiz', material_id=item.id) }}">
+          {{ csrf() }}
+          {% for question in item.pack.quiz %}
+          {% set question_index = loop.index0 %}
+          <fieldset class="quiz-question"><legend><span>{{ loop.index }}.</span> {{ question.prompt }}</legend>
+            {% for choice in question.choices %}<label class="quiz-option"><input type="radio" name="answer_{{ question_index }}" value="{{ loop.index0 }}" required><span>{{ choice }}</span></label>{% endfor %}
+          </fieldset>
+          {% endfor %}
+          <button class="button button-primary" type="submit">{{ icon('check', 19) }} {{ t('Проверить ответы') }}</button>
+        </form>
+      {% endif %}
+    </section>
+  {% elif tab == 'chat' %}
+    <section class="panel workspace-panel chat-panel" aria-labelledby="chat-title">
+      <div class="panel-heading"><h2 id="chat-title">{{ t('Чат по материалу') }}</h2><p>{{ t('Спросите о материале. Ответ будет опираться на его текст.') }}</p></div>
+      <div class="chat-log" data-chat-log role="log" aria-live="polite" aria-label="{{ t('Диалог') }}">
+        <div class="chat-intro" data-chat-intro>
+          <span class="feature-icon blue">{{ icon('chat', 24) }}</span>
+          <p>{{ t('Начните с термина из конспекта или спросите, о чём материал.') }}</p>
+          <button class="button button-secondary" type="button" data-example-question="{{ t('О чём этот материал?') }}">{{ t('О чём этот материал?') }}</button>
+        </div>
+      </div>
+      <form class="chat-form" action="{{ url_for('chat', material_id=item.id) }}" method="post" data-chat-form
+            data-pending="{{ t('Ищу в материале…') }}" data-request-error="{{ t('Запрос не удалось обработать. Попробуйте ещё раз.') }}"
+            data-network-error="{{ t('Сервис не ответил. Проверьте соединение и отправьте вопрос ещё раз.') }}">
+        {{ csrf() }}<label for="question" class="visually-hidden">{{ t('Вопрос по материалу') }}</label>
+        <input id="question" name="question" minlength="2" maxlength="500" required placeholder="{{ t('Ваш вопрос по материалу') }}">
+        <button class="button button-primary" type="submit">{{ icon('send', 19) }} {{ t('Отправить') }}</button>
+      </form>
+    </section>
+  {% else %}
+    <section class="panel workspace-panel" aria-labelledby="source-title">
+      <div class="panel-heading"><h2 id="source-title">{{ t('Текст источника') }}</h2><p>{{ t('Фрагменты, на которые ссылаются конспект, тест и чат.') }}</p></div>
+      <div class="source-list">
+        {% for block in item.sources %}<article class="source-block" id="source-{{ loop.index }}"><h3>{{ source_label(block.label) }}</h3><p>{{ block.text }}</p></article>{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

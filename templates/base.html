@@ -1,0 +1,53 @@
+{% from 'icons.html' import icon %}
+<!doctype html>
+<html lang="{{ language }}" data-locale="{{ locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaf7">
+  <meta name="description" content="{{ t('Подготовка к экзаменам по вашим учебным материалам.') }}">
+  <title>{% block title %}StudyBuddy{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='mark.png') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=3) }}">
+  <script src="{{ url_for('static', filename='app.js', v=2) }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ t('К содержимому') }}</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='mark.png') }}" width="37" height="37" alt=""><span>StudyBuddy</span></a>
+      <nav class="primary-nav" aria-label="{{ t('Основное меню') }}">
+        <a href="{{ url_for('home') }}"{% if active == 'home' %} aria-current="page"{% endif %}>{{ icon('home', 18) }}<span>{{ t('Подготовка') }}</span></a>
+        <a href="{{ url_for('library') }}"{% if active == 'library' %} aria-current="page"{% endif %}>{{ icon('library', 18) }}<span>{{ t('Мои материалы') }}</span></a>
+        <a href="{{ url_for('business') }}"{% if active == 'business' %} aria-current="page"{% endif %}>{{ icon('pricing', 18) }}<span>{{ t('Тарифы') }}</span></a>
+      </nav>
+      <div class="header-actions">
+        <form action="{{ url_for('set_language') }}" method="post" class="language-control" data-language-form>
+          <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+          <label class="visually-hidden" for="language-select">{{ t('Язык интерфейса') }}</label>
+          <select id="language-select" name="language">
+            {% for code, label in {'ru':'RU','en':'EN','kk':'ҚАЗ'}.items() %}<option value="{{ code }}" lang="{{ code }}" title="{{ languages[code] }}"{% if language == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <noscript><button type="submit" class="button button-secondary">{{ t('Применить') }}</button></noscript>
+        </form>
+        <button class="theme-toggle" type="button" data-theme-toggle data-light-label="{{ t('Включить светлую тему') }}" data-dark-label="{{ t('Включить тёмную тему') }}" aria-label="{{ t('Включить тёмную тему') }}" aria-pressed="false" hidden>
+          <span class="icon-moon">{{ icon('moon', 19) }}</span><span class="icon-sun">{{ icon('sun', 19) }}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="main-content" tabindex="-1">
+    {% block breadcrumb %}{% endblock %}
+    {% for message in get_flashed_messages() %}<p class="notice" role="status">{{ icon('check', 18) }}{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='mark.png') }}" width="28" height="28" alt="">StudyBuddy</a>
+      <div class="footer-links"><a href="{{ url_for('home', _anchor='upload') }}">{{ t('Как начать') }}</a><a href="{{ url_for('material', material_id='demo') }}">{{ t('Открыть пример') }}</a></div>
+    </div>
+  </footer>
+</body>
+</html>

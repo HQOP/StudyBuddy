@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}{{ t('Тарифы') }} · StudyBuddy{% endblock %}
+{% block content %}
+  <div class="page-heading"><div><h1>{{ t('Тарифы') }}</h1><p>{{ t('Предварительные тарифы и лимиты для пилота.') }}</p></div></div>
+  <div class="business-grid">
+    <section class="panel plan-card" aria-labelledby="plan-free">
+      <span class="feature-icon green">{{ icon('file', 21) }}</span>
+      <h2 id="plan-free">{{ t('Бесплатный') }}</h2>
+      <p class="plan-price">0&nbsp;₸</p>
+      <p class="plan-detail">{{ t('До 3 материалов в месяц') }}</p>
+      <a class="button button-primary plan-action" href="{{ url_for('home', _anchor='upload') }}">{{ icon('plus', 18) }} {{ t('Начать подготовку') }}</a>
+    </section>
+    <section class="panel plan-card plan-pro" aria-labelledby="plan-pro">
+      <span class="feature-icon lilac">{{ icon('bolt', 21) }}</span>
+      <h2 id="plan-pro">Pro</h2>
+      <p class="plan-price">1&nbsp;490&nbsp;₸ <span>{{ t('/ месяц') }}</span></p>
+      <p class="plan-detail">{{ t('До 30 материалов в месяц') }}</p>
+      <details class="plan-action"><summary class="button button-secondary">{{ t('Что входит') }} {{ icon('chevron', 16) }}</summary><p>{{ t('Конспекты, карточки, тесты и чат по материалам. Для тех, кто готовится по нескольким предметам.') }}</p></details>
+    </section>
+    <section class="panel plan-card" aria-labelledby="plan-groups">
+      <span class="feature-icon gold">{{ icon('group', 21) }}</span>
+      <h2 id="plan-groups">{{ t('Группы и вузы') }}</h2>
+      <p class="plan-price plan-custom">{{ t('По договорённости') }}</p>
+      <details class="plan-action"><summary class="button button-secondary">{{ t('Условия для групп') }} {{ icon('chevron', 16) }}</summary><p>{{ t('Стоимость и лимиты обсуждаются с учётом числа участников и объёма материалов.') }}</p></details>
+    </section>
+  </div>
+{% endblock %}

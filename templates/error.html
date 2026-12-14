@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}{{ t('Ошибка {code}', code=code) }} · StudyBuddy{% endblock %}
+{% block content %}
+  <div class="panel empty-state"><span class="feature-icon gold">{{ icon('warn', 23) }}</span><h1>{{ message }}</h1><a class="button button-primary" href="{{ url_for('home', _anchor='upload') }}">{{ t('Вернуться к подготовке') }}</a></div>
+{% endblock %}
